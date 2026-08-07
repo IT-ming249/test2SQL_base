@@ -1,0 +1,28 @@
+# ─── IDE ───
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ─── Python ───
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# ─── Docker ───
+# Embedding 模型文件太大（~1.3GB），不适合 git 管理，需自行下载
+compose/embedding/
+
+# ─── Claude ───
+.claude/
+
+# ─── OS ───
+.DS_Store
+Thumbs.db

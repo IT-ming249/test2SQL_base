@@ -1,0 +1,119 @@
+services:
+
+  # ─────────────────────────────────────────────────────
+  # MySQL 数据库服务
+  # ─────────────────────────────────────────────────────
+  mysql:
+    image: mysql:8.0                          # 使用 MySQL 8.0 官方镜像
+    container_name: mysql                     # 指定容器名称，方便管理和日志查看
+    restart: unless-stopped                   # 重启策略：除非手动停止，否则总是自动重启
+
+    # 环境变量配置（用于初始化数据库）
+    environment:
+      MYSQL_ROOT_PASSWORD: 123456               # 【必填】设置 root 用户密码
+      MYSQL_USER: mmg                  # 【可选】创建普通用户（会自动创建）
+      MYSQL_PASSWORD: 123456                    # 【可选】普通用户的密码
+
+    # 端口映射：宿主机端口:容器端口
+    ports:
+      - "3307:3306"                           # 将宿主机的 3307 端口映射到容器的 3306（避免与本地 3306 冲突）
+
+    # 数据卷挂载
+    volumes:
+      # 持久化 MySQL 数据（避免容器删除后数据丢失）
+      - mysql_data:/var/lib/mysql
+      # 挂载初始化脚本目录：容器首次启动时会自动执行该目录下的 .sql/.sh 文件
+      - ./mysql:/docker-entrypoint-initdb.d
+
+    # 启动命令参数：设置字符集和排序规则
+    command:
+      --character-set-server=utf8mb4          # 设置服务器默认字符集为 utf8mb4（支持 emoji 和完整 Unicode）
+      --collation-server=utf8mb4_general_ci   # 设置默认排序规则：不区分大小写的通用比较
+
+  # ─────────────────────────────────────────────────────
+  # Elasticsearch 搜索引擎服务
+  # ─────────────────────────────────────────────────────
+  elasticsearch:
+    build: ./elasticsearch                    # 使用本地 Dockerfile 构建镜像（而非直接拉取）
+    container_name: elasticsearch             # 容器名称
+    restart: unless-stopped                   # 重启策略
+
+    # 环境变量配置
+    environment:
+      discovery.type: single-node             # 以单节点模式启动（避免集群发现机制报错）
+      xpack.security.enabled: "false"         # 关闭 X-Pack 安全认证（开发环境方便调试，生产环境建议开启）
+
+    # 端口映射
+    ports:
+      - "9200:9200"                           # HTTP API 端口，用于数据读写和查询
+
+    # 数据持久化
+    volumes:
+      - es_data:/usr/share/elasticsearch/data # 挂载数据目录，避免重启后索引丢失
+
+  # ─────────────────────────────────────────────────────
+  # Kibana 可视化面板服务
+  # ─────────────────────────────────────────────────────
+  kibana:
+    image: kibana:8.19.10                     # 指定 Kibana 版本（建议与 Elasticsearch 版本兼容）
+    container_name: kibana                    # 容器名称
+    restart: unless-stopped                   # 重启策略
+
+    # 环境变量：指定 Elasticsearch 地址
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200  # 使用 Docker 内部网络名称访问 ES
+
+    # 端口映射
+    ports:
+      - "5601:5601"                           # Kibana Web 界面访问端口
+
+    # 服务依赖：确保 Elasticsearch 先启动
+    depends_on:
+      - elasticsearch
+
+  # ─────────────────────────────────────────────────────
+  # Qdrant 向量数据库服务（用于 RAG/语义搜索）
+  # ─────────────────────────────────────────────────────
+  qdrant:
+    image: qdrant/qdrant:v1.16                # 指定 Qdrant 镜像版本
+    container_name: qdrant                    # 容器名称
+    restart: unless-stopped                   # 重启策略
+
+    # 端口映射
+    ports:
+      - "6333:6333"                           # HTTP API 端口（REST 接口）
+      - "6334:6334"                           # gRPC 端口（高性能客户端连接）
+
+    # 数据持久化
+    volumes:
+      - qdrant_data:/qdrant/storage           # 挂载向量数据存储目录
+
+  # ─────────────────────────────────────────────────────
+  # Embedding 文本向量化服务（HuggingFace TGI）
+  # ─────────────────────────────────────────────────────
+  embedding:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8  # CPU 版本的文本嵌入推理镜像
+    container_name: embedding                 # 容器名称
+    restart: unless-stopped                   # 重启策略
+
+    # 端口映射：容器内 80 端口映射到宿主机 8081
+    ports:
+      - "8081:80"
+
+    # 环境变量：模型推理参数
+    environment:
+      MODEL_ID: /models/bge-large-zh-v1.5     # 指定模型路径（需通过 volumes 挂载）
+      MAX_CONCURRENT_REQUESTS: "16"           # 最大并发请求数（根据 CPU 性能调整）
+      MAX_BATCH_TOKENS: "16384"               # 单次批处理最大 token 数（影响内存占用）
+
+    # 挂载本地模型文件到容器（避免每次启动重新下载）
+    volumes:
+      - ./embedding/bge-large-zh-v1.5:/models/bge-large-zh-v1.5
+
+# ==================== 数据卷声明区域 ====================
+# 作用：声明命名卷（named volumes），Docker 会自动管理其生命周期
+volumes:
+  mysql_data:      # MySQL 数据持久化卷
+  es_data:         # Elasticsearch 索引数据卷
+  qdrant_data:     # Qdrant 向量数据卷
+  # 注意：./mysql 和 ./embedding 是相对路径绑定挂载（bind mount），无需在此声明
