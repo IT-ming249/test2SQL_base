@@ -27,8 +27,8 @@ services:
 
     # 启动命令参数：设置字符集和排序规则
     command:
-      --character-set-server=utf8mb4          # 设置服务器默认字符集为 utf8mb4（支持 emoji 和完整 Unicode）
-      --collation-server=utf8mb4_general_ci   # 设置默认排序规则：不区分大小写的通用比较
+      - --character-set-server=utf8mb4          # 设置服务器默认字符集为 utf8mb4（支持 emoji 和完整 Unicode）
+      - --collation-server=utf8mb4_general_ci   # 设置默认排序规则：不区分大小写的通用比较
 
   # ─────────────────────────────────────────────────────
   # Elasticsearch 搜索引擎服务
