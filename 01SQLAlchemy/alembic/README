@@ -1,1 +1,16 @@
 Generic single-database configuration with an async dbapi.
+
+数据库迁移操作：
+1. 创建迁移仓库，命令如下
+alembic init alembic --template async
+
+2. 修改env.py 中的配置信息，注意sql uri和 metadata
+
+3. 生成迁移脚本, 类似git
+alembic revision --autogenerate -m "修改的内容"
+
+4. 执行迁移脚本
+alembic upgrade head
+
+tips： 回滚到上一版本
+alembic downgrade

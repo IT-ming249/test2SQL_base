@@ -29,7 +29,7 @@ class User(Base):
     password: Mapped[str] = mapped_column(String(200))
 
     # 与user_extension反向引用，back_populates名称要与UserExtension定义的相同
-    user_extension: Mapped["UserExtension"] = relationship(back_populates="user", uselist=False)
+    user_extension: Mapped["UserExtension"] = relationship(back_populates="user", uselist=False, lazy="immediate")
     articles: Mapped[list['Article']] = relationship(back_populates="author")
 
 
