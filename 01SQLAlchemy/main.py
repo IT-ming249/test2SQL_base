@@ -85,12 +85,12 @@ async def delete_data():
 
 async def main():
     # await insert_data()
-    # await query_data()
+    await query_data()
 
     # await update_data()
     # await query_data()
 
-    await delete_data()
+    # await delete_data()
 
 
 if __name__ == '__main__':

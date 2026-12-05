@@ -1,4 +1,4 @@
-from sqlalchemy.ext.asyncio import create_async_pool_from_url, async_sessionmaker
+from sqlalchemy.ext.asyncio import async_sessionmaker
 from config import DB_URI
 
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -28,4 +28,3 @@ AsyncSessionFactory = async_sessionmaker(
     # 是否在执行commit操作后Session就过期（默认是True）
     expire_on_commit=False
 )
-
